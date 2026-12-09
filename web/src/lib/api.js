@@ -26,7 +26,6 @@ export const roll = (spec) => postJSON('/api/roll', { spec });
 
 export const rollTORCheck = (args) =>
   postJSON('/api/roll_tor_check', {
-    skill: args.skill || '',
     favoured: !!args.favoured,
     ill_favoured: !!args.ill_favoured,
     hope: !!args.hope,

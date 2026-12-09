@@ -149,6 +149,9 @@ func (c *Client) Roll(ctx context.Context, args RollArgs) (*RollResult, error) {
 
 // TORCheckArgs is the input for a TOR skill check.
 type TORCheckArgs struct {
+	Skill        string `json:"skill,omitempty"` // shown in the formatted result, e.g. "SCAN"
+	Favoured     bool   `json:"favoured,omitempty"`
+	IllFavoured  bool   `json:"ill_favoured,omitempty"`
 	SkillRating  int    `json:"skill_rating"`
 	TargetNumber int    `json:"target_number"`
 	Weariness    bool   `json:"weariness,omitempty"`
@@ -158,6 +161,13 @@ type TORCheckArgs struct {
 
 // TORCheckResult is the response shape from rpg-dice-mcp.roll_tor_check.
 type TORCheckResult struct {
+	Skill         string `json:"skill,omitempty"`
+	Favoured      bool   `json:"favoured,omitempty"`
+	IllFavoured   bool   `json:"ill_favoured,omitempty"`
+	FeatDice      []int  `json:"feat_dice,omitempty"` // both dice on a (ill-)favoured roll
+	// HopeSpent is set by the tor-dice server, not rpg-dice-mcp: the roll
+	// included the extra Success die bought with 1 Hope.
+	HopeSpent     bool   `json:"hope_spent,omitempty"`
 	FeatDie       int    `json:"feat_die"`
 	GandalfRune   bool   `json:"gandalf_rune"`
 	EyeOfSauron   bool   `json:"eye_of_sauron"`

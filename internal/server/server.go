@@ -106,9 +106,7 @@ func (s *Server) handleRollTORCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Hope {
 		args.SkillRating++
-		if args.Skill == "" {
-			args.Skill = "Hope"
-		} else {
+		if args.Skill != "" {
 			args.Skill += " + Hope"
 		}
 	}

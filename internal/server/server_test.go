@@ -263,8 +263,10 @@ func TestAPIRollTORCheck_HopeWithoutSkillName(t *testing.T) {
 	_ = post(t, srv, "/api/roll_tor_check", map[string]any{
 		"skill_rating": 0, "target_number": 14, "hope": true,
 	})
-	if d.lastCheck.SkillRating != 1 || d.lastCheck.Skill != "Hope" {
-		t.Errorf("got rating %d label %q, want 1 and Hope", d.lastCheck.SkillRating, d.lastCheck.Skill)
+	// No skill name, no label: a bare "Hope 1:" prefix read like a skill.
+	// The page shows the Hope note from hope_spent instead.
+	if d.lastCheck.SkillRating != 1 || d.lastCheck.Skill != "" {
+		t.Errorf("got rating %d label %q, want 1 and no label", d.lastCheck.SkillRating, d.lastCheck.Skill)
 	}
 }
 

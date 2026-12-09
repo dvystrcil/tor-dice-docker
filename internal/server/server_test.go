@@ -221,6 +221,65 @@ func TestAPIRollTORCheck_PassesWearinessMiserable(t *testing.T) {
 	}
 }
 
+func TestAPIRollTORCheck_PassesSkillAndFavoured(t *testing.T) {
+	d := &fakeDice{checkResult: &mcpclient.TORCheckResult{}}
+	srv := newTestServer(d)
+	_ = post(t, srv, "/api/roll_tor_check", map[string]any{
+		"skill": "SCAN", "skill_rating": 2, "target_number": 15,
+		"favoured": true, "ill_favoured": false,
+	})
+	if d.lastCheck.Skill != "SCAN" || !d.lastCheck.Favoured || d.lastCheck.IllFavoured {
+		t.Errorf("skill/favoured lost: %+v", d.lastCheck)
+	}
+}
+
+// Spending 1 Hope before a roll gains (1d): one more Success die
+// (Starter Set Rules, "A Player-hero about to make a die roll can spend
+// 1 Hope point to gain (1d)").
+func TestAPIRollTORCheck_HopeAddsOneSuccessDie(t *testing.T) {
+	d := &fakeDice{checkResult: &mcpclient.TORCheckResult{}}
+	srv := newTestServer(d)
+	res := post(t, srv, "/api/roll_tor_check", map[string]any{
+		"skill": "BOWS", "skill_rating": 2, "target_number": 18, "hope": true,
+	})
+	if res.StatusCode != 200 {
+		t.Fatalf("status %d", res.StatusCode)
+	}
+	if d.lastCheck.SkillRating != 3 {
+		t.Errorf("hope: skill_rating forwarded %d, want 3", d.lastCheck.SkillRating)
+	}
+	if d.lastCheck.Skill != "BOWS + Hope" {
+		t.Errorf("hope: skill label %q, want %q", d.lastCheck.Skill, "BOWS + Hope")
+	}
+	body := decode[mcpclient.TORCheckResult](t, res)
+	if !body.HopeSpent {
+		t.Errorf("response must report hope_spent so the player knows to deduct it")
+	}
+}
+
+func TestAPIRollTORCheck_HopeWithoutSkillName(t *testing.T) {
+	d := &fakeDice{checkResult: &mcpclient.TORCheckResult{}}
+	srv := newTestServer(d)
+	_ = post(t, srv, "/api/roll_tor_check", map[string]any{
+		"skill_rating": 0, "target_number": 14, "hope": true,
+	})
+	if d.lastCheck.SkillRating != 1 || d.lastCheck.Skill != "Hope" {
+		t.Errorf("got rating %d label %q, want 1 and Hope", d.lastCheck.SkillRating, d.lastCheck.Skill)
+	}
+}
+
+func TestAPIRollTORCheck_NoHopeUnchanged(t *testing.T) {
+	d := &fakeDice{checkResult: &mcpclient.TORCheckResult{}}
+	srv := newTestServer(d)
+	res := post(t, srv, "/api/roll_tor_check", map[string]any{"skill": "SCAN", "skill_rating": 2, "target_number": 15})
+	if d.lastCheck.SkillRating != 2 || d.lastCheck.Skill != "SCAN" {
+		t.Errorf("no hope: %+v", d.lastCheck)
+	}
+	if decode[mcpclient.TORCheckResult](t, res).HopeSpent {
+		t.Error("hope_spent set without hope")
+	}
+}
+
 // ---- /api/roll_tor_combat ---------------------------------------
 
 func TestAPIRollTORCombat_OK(t *testing.T) {

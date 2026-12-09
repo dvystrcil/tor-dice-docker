@@ -85,14 +85,32 @@ func (s *Server) handleRoll(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
+// torCheckRequest is the SPA's request: the MCP args plus Hope, which
+// this server resolves itself and does not forward.
+type torCheckRequest struct {
+	mcpclient.TORCheckArgs
+	// Hope: the hero spends 1 Hope before the roll to gain (1d), one
+	// more Success die (Starter Set Rules, "spend 1 Hope point to gain (1d)").
+	Hope bool `json:"hope"`
+}
+
 func (s *Server) handleRollTORCheck(w http.ResponseWriter, r *http.Request) {
-	var args mcpclient.TORCheckArgs
-	if !readJSON(w, r, &args) {
+	var req torCheckRequest
+	if !readJSON(w, r, &req) {
 		return
 	}
+	args := req.TORCheckArgs
 	if args.SkillRating < 0 {
 		writeError(w, http.StatusBadRequest, "skill_rating must be >= 0")
 		return
+	}
+	if req.Hope {
+		args.SkillRating++
+		if args.Skill == "" {
+			args.Skill = "Hope"
+		} else {
+			args.Skill += " + Hope"
+		}
 	}
 	// Default to html_tor format — the SPA renders the `formatted`
 	// field directly into the chat UI.
@@ -106,6 +124,7 @@ func (s *Server) handleRollTORCheck(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadGateway, fmt.Sprintf("mcp call failed: %v", err))
 		return
 	}
+	res.HopeSpent = req.Hope
 	writeJSON(w, http.StatusOK, res)
 }
 

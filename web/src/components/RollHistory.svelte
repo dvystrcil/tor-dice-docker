@@ -37,6 +37,9 @@
           {:else}
             {summary(entry)}
           {/if}
+          {#if entry.result.hope_spent}
+            <div class="hope-note">1 Hope spent: lower Hope on the hero's sheet.</div>
+          {/if}
         </div>
       </div>
     {/each}
